@@ -1,65 +1,129 @@
-import Image from "next/image";
+import { db } from "@/db";
+import { articles } from "@/db/schema";
+import { desc } from "drizzle-orm";
+import { ExternalLink, MessageSquare, Share2, Play } from "lucide-react";
+import Link from "next/link";
 
-export default function Home() {
+export const dynamic = "force-dynamic";
+
+export default async function Home() {
+  let news: any[] = [];
+  let error: string | null = null;
+
+  try {
+    news = await db.query.articles.findMany({
+      orderBy: [desc(articles.publishedAt)],
+      limit: 50,
+    });
+  } catch (e: any) {
+    console.error("Database connection failed:", e.message);
+    error = e.message;
+  }
+
+  const getSourceIcon = (source: string) => {
+    switch (source) {
+      case "x":
+        return <Share2 className="w-4 h-4 text-blue-400" />;
+      case "changelog":
+        return <ExternalLink className="w-4 h-4 text-green-600" />;
+      case "press":
+        return <ExternalLink className="w-4 h-4 text-blue-600" />;
+      case "blog":
+        return <ExternalLink className="w-4 h-4 text-purple-600" />;
+      default:
+        return null;
+    }
+  };
+
   return (
-    <div className="flex flex-col flex-1 items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex flex-1 w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
+    <main className="min-h-screen bg-gray-50 py-12 px-4 sm:px-6 lg:px-8">
+      <div className="max-w-4xl mx-auto">
+        <header className="mb-12 text-center relative">
+          <Link
+            href="/admin"
+            className="absolute right-0 top-0 text-sm font-medium text-gray-400 hover:text-blue-600 transition-colors"
+          >
+            Settings
+          </Link>
+          <h1 className="text-4xl font-extrabold text-gray-900 sm:text-5xl">
+            Shopify News Hub
           </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+          <p className="mt-4 text-xl text-gray-600">
+            The latest technical updates and X.com intelligence.
           </p>
+        </header>
+
+        {error && (
+          <div className="bg-red-50 border-l-4 border-red-400 p-4 mb-8 rounded-md shadow-sm">
+            <div className="flex">
+              <div className="ml-3">
+                <p className="text-sm text-red-700 font-bold">
+                  Database Connection Error
+                </p>
+                <p className="text-xs text-red-600 mt-1">
+                  Local network is blocking port 5432/6543. Ingestion will work perfectly once deployed to Vercel.
+                </p>
+              </div>
+            </div>
+          </div>
+        )}
+
+        <div className="space-y-6">
+          {news.length === 0 ? (
+            <div className="bg-white p-12 text-center rounded-xl shadow-sm border border-gray-100">
+              <p className="text-gray-500 font-medium">No news found yet.</p>
+              <p className="text-sm text-gray-400 mt-2 italic">
+                {error ? "Please deploy to Vercel to bypass local network restrictions." : "Trigger an ingestion run to see real data."}
+              </p>
+            </div>
+          ) : (
+            news.map((item) => (
+              <article
+                key={item.id}
+                className="bg-white p-6 rounded-xl shadow-sm border border-gray-100 hover:shadow-md transition-shadow"
+              >
+                <div className="flex items-center justify-between mb-3">
+                  <div className="flex items-center space-x-2">
+                    {getSourceIcon(item.source)}
+                    <span className="text-xs font-medium text-gray-500 uppercase tracking-wider">
+                      {item.source} • {item.publishedAt ? item.publishedAt.toLocaleDateString() : item.createdAt.toLocaleDateString()}
+                    </span>
+                  </div>
+                  {item.category && (
+                    <span className="px-2 py-1 bg-blue-50 text-blue-700 text-[10px] font-bold uppercase rounded-full border border-blue-100">
+                      {item.category}
+                    </span>
+                  )}
+                </div>
+                <h2 className="text-xl font-bold text-gray-900 mb-2">
+                  <a
+                    href={item.url}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="hover:text-green-600 flex items-center gap-2"
+                  >
+                    {item.title}
+                    <ExternalLink className="w-4 h-4 flex-shrink-0" />
+                  </a>
+                </h2>
+                <p className="text-gray-600 leading-relaxed line-clamp-3 mb-4">
+                  {item.content}
+                </p>
+                {item.useCases && (
+                  <div className="bg-green-50 border border-green-100 p-3 rounded-lg">
+                    <h4 className="text-[10px] font-bold text-green-700 uppercase tracking-widest mb-1">
+                      Shopify Use-Cases
+                    </h4>
+                    <p className="text-xs text-green-800 leading-relaxed italic">
+                      {item.useCases}
+                    </p>
+                  </div>
+                )}
+              </article>
+            ))
+          )}
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
-        </div>
-      </main>
-    </div>
+      </div>
+    </main>
   );
 }

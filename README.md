@@ -1,5 +1,37 @@
 This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
 
+## Local Sandbox
+
+This project includes a Docker-based sandbox for local development.
+
+### 1. Prerequisites
+- Docker and Docker Compose installed.
+- Node.js installed.
+
+### 2. Setup
+1. Copy the example environment file:
+   ```bash
+   cp .env.local.example .env.local
+   ```
+2. Fill in your API keys (especially `GEMINI_API_KEY`) in `.env.local`.
+
+### 3. Start the Sandbox
+1. Start the local database:
+   ```bash
+   docker-compose up -d
+   ```
+2. Sync the database schema:
+   ```bash
+   npm run db:push
+   ```
+3. Start the development server:
+   ```bash
+   npm run dev
+   ```
+
+### 4. Database Management
+- Use `npm run db:studio` to open Drizzle Studio and manage your local data.
+
 ## Getting Started
 
 First, run the development server:
